@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
+import androidx.compose.material.rememberScaffoldState
 import androidx.compose.material.LinearProgressIndicator
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.SnackbarDuration
@@ -51,6 +52,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSnackbarHostState
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
 import com.huanchengfly.tieba.post.ui.widgets.compose.PromptDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.Toolbar
+import com.huanchengfly.tieba.post.ui.widgets.compose.WebViewNavigator
 import com.huanchengfly.tieba.post.ui.widgets.compose.WebView
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberMenuState
@@ -150,17 +152,23 @@ fun LoginPage(
 
     val animatedProgress by animateFloatAsState(targetValue = progress, label = "progress")
 
-    val snackbarHostState = LocalSnackbarHostState.current
-    val loginClient = remember(navigator) {
+    // MyScaffold 内部才通过 CompositionLocal 提供 SnackbarHostState，
+    // 在外面直接读 LocalSnackbarHostState 会触发 "no scaffold here!" 崩溃；
+    // 这里自建同一实例并注入 ScaffoldState。
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scaffoldState = rememberScaffoldState(snackbarHostState = snackbarHostState)
+    val loginClient = remember(navigator, webViewNavigator) {
         LoginWebViewClient(
             navigator,
             coroutineScope,
-            snackbarHostState
+            snackbarHostState,
+            webViewNavigator
         )
     }
     val cookieDialogState = rememberDialogState()
 
     MyScaffold(
+        scaffoldState = scaffoldState,
         topBar = {
             Toolbar(
                 title = {
@@ -370,6 +378,7 @@ class LoginWebViewClient(
     nativeNavigator: DestinationsNavigator? = null,
     val coroutineScope: CoroutineScope,
     val snackbarHostState: SnackbarHostState,
+    val webViewNavigator: WebViewNavigator,
 ) : MyWebViewClient(nativeNavigator) {
     private var isLoadingAccount = false
     // 记录进行中的账号获取任务，手动完成时可取消卡住的任务
@@ -480,8 +489,8 @@ class LoginWebViewClient(
                         )
                     }
                     view?.let { v ->
-                        if (v.url != null) v.loadUrl(LOGIN_URL) else navigator.loadUrl(LOGIN_URL)
-                    } ?: navigator.loadUrl(LOGIN_URL)
+                        if (v.url != null) v.loadUrl(LOGIN_URL) else webViewNavigator.loadUrl(LOGIN_URL)
+                    } ?: webViewNavigator.loadUrl(LOGIN_URL)
                     isLoadingAccount = false
                 }
                 .onCompletion { isLoadingAccount = false }
@@ -511,8 +520,8 @@ class LoginWebViewClient(
                                 )
                             }
                             view?.let { v ->
-                                if (v.url != null) v.loadUrl(LOGIN_URL) else navigator.loadUrl(LOGIN_URL)
-                            } ?: navigator.loadUrl(LOGIN_URL)
+                                if (v.url != null) v.loadUrl(LOGIN_URL) else webViewNavigator.loadUrl(LOGIN_URL)
+                            } ?: webViewNavigator.loadUrl(LOGIN_URL)
                         }
                     }
                 }

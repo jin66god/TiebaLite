@@ -4,5 +4,8 @@
         <cache-path
             name="shareCache"
             path=".shareTemp" />
+        <cache-path
+            name="updateApk"
+            path="update_apk" />
     </paths>
 </resource>

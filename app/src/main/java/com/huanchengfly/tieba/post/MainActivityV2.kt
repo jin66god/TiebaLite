@@ -52,6 +52,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -81,6 +82,7 @@ import com.huanchengfly.tieba.post.components.ClipBoardThreadLink
 import com.huanchengfly.tieba.post.services.NotifyJobService
 import com.huanchengfly.tieba.post.ui.common.theme.compose.ExtendedTheme
 import com.huanchengfly.tieba.post.ui.page.NavGraphs
+import com.huanchengfly.tieba.post.ui.page.destinations.AboutPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ForumPageDestination
 import com.huanchengfly.tieba.post.ui.page.destinations.ThreadPageDestination
 import com.huanchengfly.tieba.post.ui.utils.DevicePosture
@@ -94,6 +96,7 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.DialogNegativeButton
 import com.huanchengfly.tieba.post.ui.widgets.compose.DialogPositiveButton
 import com.huanchengfly.tieba.post.ui.widgets.compose.Sizes
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
+import com.huanchengfly.tieba.post.utils.AppUpdateManager
 import com.huanchengfly.tieba.post.utils.AccountUtil
 import com.huanchengfly.tieba.post.utils.ClientUtils
 import com.huanchengfly.tieba.post.utils.JobServiceUtil
@@ -334,6 +337,9 @@ class MainActivityV2 : BaseComposeActivity() {
         super.onCreateContent(systemUiController)
         fetchAccount()
         initAutoSign()
+        lifecycleScope.launch {
+            AppUpdateManager.checkForUpdateIfDue(applicationContext)
+        }
     }
 
     private fun openClipBoardLink(link: ClipBoardLink) {
@@ -511,6 +517,11 @@ class MainActivityV2 : BaseComposeActivity() {
                             navGraph = NavGraphs.root,
                             engine = engine,
                         )
+                        UpdateReminderDialog(
+                            onOpenAbout = {
+                                navController.toDestinationsNavigator().navigate(AboutPageDestination)
+                            }
+                        )
                     }
                 }
 
@@ -556,6 +567,58 @@ class MainActivityV2 : BaseComposeActivity() {
             content()
         }
     }
+
+    @Composable
+    private fun UpdateReminderDialog(onOpenAbout: () -> Unit) {
+        val context = LocalContext.current
+        val availableUpdate by AppUpdateManager.availableUpdate.collectAsState()
+        val dialogState = rememberDialogState()
+        val info = availableUpdate
+        LaunchedEffect(info?.versionName) {
+            if (info != null && !AppUpdateManager.isReminderDismissed(context, info.versionName)) {
+                dialogState.show()
+            }
+        }
+        if (info != null) {
+            Dialog(
+                dialogState = dialogState,
+                onDismiss = { AppUpdateManager.dismissReminder(context, info.versionName) },
+                title = {
+                    Text(
+                        text = stringResource(
+                            id = R.string.title_dialog_update,
+                            info.versionName
+                        )
+                    )
+                },
+                buttons = {
+                    DialogPositiveButton(
+                        text = stringResource(id = R.string.app_update_view)
+                    ) {
+                        AppUpdateManager.dismissReminder(context, info.versionName)
+                        onOpenAbout()
+                    }
+                    DialogNegativeButton(
+                        text = stringResource(id = R.string.button_later),
+                        onClick = { AppUpdateManager.dismissReminder(context, info.versionName) }
+                    )
+                }
+            ) {
+                val lines = info.releaseNotes.lines()
+                Text(
+                    text = if (info.releaseNotes.isBlank()) {
+                        stringResource(id = R.string.app_update_notes_empty)
+                    } else {
+                        lines.take(10).joinToString("\n").let {
+                            if (lines.size > 10) "$it\n…" else it
+                        }
+                    },
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                )
+            }
+        }
+    }
+
 
     private inner class NewMessageReceiver : BroadcastReceiver() {
         @SuppressLint("RestrictedApi")
