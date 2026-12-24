@@ -1,60 +1,168 @@
-# 贴吧 Lite（Tieba Lite）
+<div align="center">
 
-<p align="center">
-    <a href="https://github.com/jin66god/TiebaLite/actions/workflows/build.yml">
-        <img alt="Build Status" src="https://github.com/jin66god/TiebaLite/actions/workflows/build.yml/badge.svg?branch=4.0-dev">
-    </a>
-</p>
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_new.png" width="108" alt="TiebaLite" />
 
-**贴吧 Lite** 是一款**非官方**的百度贴吧客户端，主打简洁、无广告、高度可自定义。
+# 贴吧 Lite · TiebaLite
 
-> ⚠️ **免责声明：本软件及源码仅供学习交流使用，严禁用于商业用途。** 使用本客户端可能违反百度贴吧服务条款，请自行承担相关风险。
+**简洁、无广告、高度可自定义的非官方第三方百度贴吧客户端**
 
-## ✨ 特性
+[![Build](https://github.com/jin66god/TiebaLite/actions/workflows/build.yml/badge.svg?branch=4.0-dev)](https://github.com/jin66god/TiebaLite/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/jin66god/TiebaLite?display_name=tag&sort=semver&color=2ea043)](https://github.com/jin66god/TiebaLite/releases)
+[![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/Android-6.0%2B-3ddc84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.3-7f52ff?logo=kotlin&logoColor=white)
+![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285f4?logo=jetpackcompose&logoColor=white)
 
-- **纯净无广告**：无内置广告位，清爽浏览体验
-- **一键签到**：支持多账号，可设置定时自动签到（需开启自启动并忽略电池优化）
-- **消息提醒**：新回复 / @ 提醒（通知为可选功能，按需授权，不强制弹窗）
-- **悬浮液态玻璃底栏**：毛玻璃胶囊 Dock，带边缘折射、按压缩放与高光、按住拖拽切换、滚动自动隐藏；可在「自定义设置 / 浏览习惯」中开关；Android 13 以下自动降级
-- **消息中心增强**：新增「赞我的」分栏（回复 / 提到 / 赞我），各栏独立红点与底栏总未读角标；双击底栏「消息」一键已读，双击顶部分栏标签定位未读；点击回复通知可直接定位到目标楼层
-- **交互与内容增强**：支持楼中楼图片显示、过滤动态/热榜直播贴、一键签到默认跳过失败贴吧、回复定位高亮、选图前自动申请存储权限
-- **修复**：适配新版发帖接口、修复首页吧名分词截断、拉黑切换官方 protobuf 接口（旧接口兜底）
-- **高度可自定义**：主题色、夜间模式、跟随系统、透明主题（实验性）、字体大小
-- **强大的贴内功能**：只看楼主、倒序浏览、屏蔽设置、收藏楼层、小尾巴
-- **内置浏览器**：贴吧链接内置打开，支持自定义打开方式
+</div>
+
+---
+
+## 📌 简介
+
+**贴吧 Lite（TiebaLite）** 是一款**非官方**的百度贴吧 Android 客户端，主打清爽、无广告、可自定义的浏览与发帖体验。支持 Android 6.0 及以上系统，界面基于 Jetpack Compose 构建。
+
+> ⚠️ **免责声明**：本软件及源码仅供学习交流使用，**严禁用于商业用途**。本客户端与百度官方无关；使用本客户端可能违反百度贴吧服务条款，请自行承担相关风险。
+
+---
+
+## ✨ 功能特性
+
+### 🧊 悬浮液态玻璃底栏
+- 毛玻璃胶囊 Dock：边缘折射、按压缩放与高光、按住拖拽切换、滚动时自动隐藏
+- 跟随主题与深浅色模式，Android 13 以下自动降级为简洁样式
+- 可在「设置 → 个性化 → 自定义设置」开关悬浮底栏，在「设置 → 浏览习惯」开关滚动自动隐藏
+
+### 🔔 消息中心
+- 三栏消息：**回复我的 / 提到我的 / 赞我的**
+- 各分栏独立红点 + 底栏「消息」总未读角标（超过 99 显示 `99+`）
+- 双击底栏「消息」一键已读；双击顶部分栏标签快速定位未读
+- 点击回复通知可直接定位到目标楼层并高亮提示
+- 新回复提醒：通知权限按需开启，不强制弹窗
+
+### 📖 浏览与阅读
+- **纯净无广告**：无内置广告位
+- **楼中楼图片**：支持显示子楼回复中的图片
+- **内容过滤**：动态 / 热榜自动过滤直播贴
+- **贴内功能**：只看楼主、倒序浏览、收藏楼层、小尾巴、屏蔽设置
+- **内置浏览器**：自动识别贴吧链接，可自定义打开方式
 - **沉浸阅读**：纯文本阅读模式
+
+### 🎨 外观与自定义
+- 主题色、夜间模式、跟随系统、透明主题（实验性）、字体大小
+- 液态玻璃底栏与滚动自动隐藏可自由开关
+
+### 👤 账号与签到
+- 多账号管理
+- **一键签到**：支持定时自动签到（需开启自启动并忽略电池优化）；单个吧签到失败默认跳过，不中断整轮签到
+
+### 🛠️ 近期修复
+- 适配新版发帖接口，发帖 / 回帖 / 楼中楼恢复正常
+- 拉黑 / 解除黑名单改用官方 protobuf 接口，并保留旧接口兜底
+- 修复首页双列 / 多列下吧名被分词截断的问题
+- 选图前自动申请存储权限，修复 Android 9 及以下选图崩溃
+- 修复楼中楼图片显示、签到失败中断等问题
+
+---
 
 ## 📥 下载安装
 
-- 从 **Releases** 页面下载最新版 `*.apk` 安装
-- 通过 CI 自动构建的分支版本为 **预发布（prerelease）**，可能包含未稳定特性
-- 安装前请确认来源可信，并在系统设置中允许安装未知来源应用
+前往 [**Releases**](https://github.com/jin66god/TiebaLite/releases) 页面下载最新版本 APK：
+
+| 项目 | 说明 |
+| --- | --- |
+| 安装包命名 | `release-<版本号>.<versionCode>.apk`（如 `release-4.0.1.390102.apk`） |
+| 版本与标签 | Release 名称 `4.0.1`，对应 tag `v4.0.1` |
+| 附加文件 | `mapping.txt`（混淆映射，便于排查崩溃堆栈） |
+| 系统要求 | Android 6.0（API 23）及以上 |
+| 包名 | `com.huanchengfly.tieba.post`，可与官方贴吧客户端共存 |
+
+> 安装前请确认来源可信，并在系统设置中允许安装未知来源应用。
+
+---
 
 ## 🛠️ 从源码构建
 
-环境要求：**JDK 17**、Android SDK。
+**环境要求**：JDK 17 · Android SDK（`compileSdk 36` / `buildToolsVersion 36.0.0`）
 
 ```bash
 # 克隆仓库
 git clone https://github.com/jin66god/TiebaLite.git
 cd TiebaLite
 
-# 构建 release APK 与混淆映射
+# 构建 Release APK 与混淆映射
 ./gradlew assembleRelease
 # 产物位于 app/build/outputs/apk/release/
 ```
 
-> 需发布正式签名版本时，将 `KEYSTORE`、`RELEASESTOREPASSWORD`、`RELEASEKEYPASSWORD` 等配置到仓库 Secrets 与 Variables 即可（推送 tag 或 `4.0-dev` 分支时自动构建并发布）。
+如需本地使用自定义签名，在仓库根目录创建 `keystore.properties`（已被 `.gitignore` 忽略）：
 
-## 🔄 CI 自动构建
+```properties
+keystore.file=your-release.jks
+keystore.password=your_store_password
+keystore.key.alias=your_key_alias
+keystore.key.password=your_key_password
+```
 
-推送 `4.0-dev` 分支或 `v*` tag 时，GitHub Actions 会自动执行：
+---
+
+## 🔄 CI 与发布流程
+
+推送 `4.0-dev` 分支或 `v*` tag 时，GitHub Actions 自动执行：
 
 1. 使用 JDK 17 编译 `assembleRelease`
-2. 将产出 APK 与 `mapping.txt` 自动发布到 **Releases**
+2. 读取 `output-metadata.json` 中的 `versionName` / `versionCode`
+3. 将 APK 与 `mapping.txt` 发布到 **Releases**：Release 名称 = `versionName`，tag = `v<versionName>`
 
-## 📄 更新日志
+需要在仓库的 Secrets / Variables 中配置签名信息：
 
-- **2026-08**：移除启动时的「正在请求发送通知权限」横幅提示，不再强制弹窗请求通知权限，改为按需授权
+| 类型 | 名称 | 说明 |
+| --- | --- | --- |
+| Secret | `KEYSTORE` | 签名文件 base64 |
+| Secret | `RELEASESTOREPASSWORD` | keystore 密码 |
+| Secret | `RELEASEKEYPASSWORD` | key 密码 |
+| Variable | `RELEASE_KEYSTORE` | 签名文件名 |
+| Variable | `RELEASE_KEY_ALIAS` | key 别名 |
 
-- **2026-09**：新增悬浮液态玻璃底栏（可开关、滚动自动隐藏）；消息中心新增「赞我的」分栏、红点与双击快捷操作；适配新版发帖接口、拉黑接口、楼中楼图片、签到跳过与首页吧名分词截断修复
+**版本号规则**：`application.properties` 中维护正式版本号，如 `versionName=4.0.1`、`isPreRelease=false`、`versionCode` 同步递增。每发一版递增末位（`4.0.2`、`4.0.3`…），Release 名称与 tag 自动对应，不附加提交哈希。
+
+---
+
+## 📝 更新日志
+
+### 4.0.1 · 2026-12
+
+- 新增悬浮液态玻璃底栏：毛玻璃胶囊 Dock、边缘折射、按压缩放与高光、按住拖拽切换、滚动自动隐藏，Android 13 以下自动降级
+- 新增「赞我的」消息分栏，各分栏独立红点与底栏总未读角标
+- 双击底栏「消息」一键已读；双击顶部分栏标签定位未读
+- 点击回复通知可定位并高亮目标楼层
+- 支持楼中楼图片显示
+- 过滤动态 / 热榜直播贴
+- 一键签到默认跳过失败贴吧
+- 修复：适配新版发帖接口、选图前申请存储权限、首页吧名分词截断、拉黑改用官方 protobuf 接口（旧接口兜底）
+- 版本号改用 `4.0.1` 正式版本格式，Release 名称与 tag 不再带提交哈希
+
+### 4.0.0-beta.2 · 2026-08
+
+- 移除启动时的通知权限请求横幅，通知权限改为按需授权
+
+---
+
+## 🐛 问题反馈
+
+- 通过仓库的 **Issues** 反馈，请使用「Bug 反馈 / 功能建议」模板
+- 提交 Bug 时请附上：机型与系统版本、应用版本号、复现步骤（如有截图或日志更好）
+
+---
+
+## ⚖️ 许可与声明
+
+- 本项目以 [GNU General Public License v3.0](LICENSE) 开源
+- 本软件为第三方非官方客户端，与百度公司及百度贴吧官方无任何关联
+- 贴吧相关 API 与内容版权归百度及原内容创作者所有
+- 请在遵守当地法律法规及社区规范的前提下使用本项目，因使用本软件产生的一切后果由使用者自行承担
+
+<div align="center">
+
+**如果觉得好用，欢迎点一个 ⭐ Star 支持持续更新**
+
+</div>

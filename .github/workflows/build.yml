@@ -9,6 +9,7 @@ on:
     paths-ignore:
       - '.github/workflows/**'
       - '.github/ISSUE_TEMPLATE/**'
+      - '**.md'
     tags:
       - 'v*'
 
