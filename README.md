@@ -6,8 +6,8 @@
 
 **简洁、无广告、高度可自定义的非官方第三方百度贴吧客户端**
 
-[![Build](https://github.com/jin66god/TiebaLite/actions/workflows/build.yml/badge.svg?branch=4.0-dev)](https://github.com/jin66god/TiebaLite/actions/workflows/build.yml)
-[![Release](https://img.shields.io/github/v/release/jin66god/TiebaLite?display_name=tag&sort=semver&color=2ea043)](https://github.com/jin66god/TiebaLite/releases)
+[![Build](https://github.com/jin66god/LingTie/actions/workflows/build.yml/badge.svg?branch=4.0-series)](https://github.com/jin66god/LingTie/actions/workflows/build.yml)
+[![Release](https://img.shields.io/github/v/release/jin66god/LingTie?display_name=tag&sort=semver&color=2ea043)](https://github.com/jin66god/LingTie/releases)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Android-6.0%2B-3ddc84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3-7f52ff?logo=kotlin&logoColor=white)
@@ -67,7 +67,7 @@
 
 ## 📥 下载安装
 
-前往 [**Releases**](https://github.com/jin66god/TiebaLite/releases) 页面下载最新版本 APK：
+前往 [**Releases**](https://github.com/jin66god/LingTie/releases) 页面下载最新版本 APK：
 
 | 项目 | 说明 |
 | --- | --- |
@@ -88,8 +88,8 @@
 
 ```bash
 # 克隆仓库
-git clone https://github.com/jin66god/TiebaLite.git
-cd TiebaLite
+git clone https://github.com/jin66god/LingTie.git
+cd LingTie
 
 # 构建 Release APK 与混淆映射
 ./gradlew assembleRelease
@@ -105,57 +105,7 @@ keystore.key.alias=your_key_alias
 keystore.key.password=your_key_password
 ```
 
----
-
-## 🔄 CI 与发布流程
-
-推送 `4.0-dev` 分支或 `v*` tag 时，GitHub Actions 自动执行：
-
-1. 使用 JDK 17 编译 `assembleRelease`
-2. 读取 `output-metadata.json` 中的 `versionName` / `versionCode`
-3. 将 APK 发布到 **Releases**：Release 名称 = `versionName`，tag = `v<versionName>`
-4. 将混淆映射 `mapping.txt` 上传为 Actions Artifacts（`mapping-<versionName>`，保留 30 天）
-
-需要在仓库的 Secrets / Variables 中配置签名信息：
-
-| 类型 | 名称 | 说明 |
-| --- | --- | --- |
-| Secret | `KEYSTORE` | 签名文件 base64 |
-| Secret | `RELEASESTOREPASSWORD` | keystore 密码 |
-| Secret | `RELEASEKEYPASSWORD` | key 密码 |
-| Variable | `RELEASE_KEYSTORE` | 签名文件名 |
-| Variable | `RELEASE_KEY_ALIAS` | key 别名 |
-
 **版本号规则**：`application.properties` 中维护正式版本号，如 `versionName=4.0.2`、`isPreRelease=false`、`versionCode` 同步递增。每发一版递增末位（`4.0.3`、`4.0.4`…），Release 名称与 tag 自动对应，不附加提交哈希。
-
----
-
-## 📝 更新日志
-
-### 4.0.2 · 2026-12
-
-- 应用更名为「灵贴（LingTie）」，桌面显示名称改为 `LingTie`
-- 全新 5 套内置图标，默认使用「标准（primary）」图标：
-  - 标准（默认）/ 浅色模式 / 深色模式 / 极简单色 / Material You
-  - 安装后可在「设置 → 个性化 → 自定义设置 → 应用图标」中随时切换
-- 关于页图标与「开源代码」链接更新为本仓库
-- 其余细节优化
-
-### 4.0.1 · 2026-12
-
-- 新增悬浮液态玻璃底栏：毛玻璃胶囊 Dock、边缘折射、按压缩放与高光、按住拖拽切换、滚动自动隐藏，Android 13 以下自动降级
-- 新增「赞我的」消息分栏，各分栏独立红点与底栏总未读角标
-- 双击底栏「消息」一键已读；双击顶部分栏标签定位未读
-- 点击回复通知可定位并高亮目标楼层
-- 支持楼中楼图片显示
-- 过滤动态 / 热榜直播贴
-- 一键签到默认跳过失败贴吧
-- 修复：适配新版发帖接口、选图前申请存储权限、首页吧名分词截断、拉黑改用官方 protobuf 接口（旧接口兜底）
-- 版本号改用 `4.0.1` 正式版本格式，Release 名称与 tag 不再带提交哈希
-
-### 4.0.0-beta.2 · 2026-08
-
-- 移除启动时的通知权限请求横幅，通知权限改为按需授权
 
 ---
 

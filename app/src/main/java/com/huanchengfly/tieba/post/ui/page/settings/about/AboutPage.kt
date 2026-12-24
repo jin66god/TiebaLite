@@ -100,7 +100,7 @@ fun AboutPage(
                         contentColor = ExtendedTheme.colors.text
                     ),
                     onClick = {
-                        launchUrl(context, navigator, "https://github.com/jin66god/TiebaLite")
+                        launchUrl(context, navigator, "https://github.com/jin66god/LingTie")
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
