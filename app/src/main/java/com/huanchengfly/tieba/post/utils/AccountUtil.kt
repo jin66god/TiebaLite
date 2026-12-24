@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.flowOn
@@ -136,8 +137,10 @@ object AccountUtil {
         }
     }
 
-    fun fetchAccountFlow(account: Account = getLoginInfo()!!): Flow<Account> {
-        return fetchAccountFlow(account.bduss, account.sToken, account.cookie)
+    fun fetchAccountFlow(account: Account? = getLoginInfo()): Flow<Account> {
+        // 已退出登录（或调用与取账号之间退出）：无账号可取，返回空流而不是崩溃
+        val current = account ?: return emptyFlow()
+        return fetchAccountFlow(current.bduss, current.sToken, current.cookie)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

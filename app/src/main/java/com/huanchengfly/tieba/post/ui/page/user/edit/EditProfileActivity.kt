@@ -470,11 +470,11 @@ fun PageEditProfile(
     viewModel: EditProfileViewModel,
     onBackPressed: () -> Unit,
 ) {
-    val isLoading by viewModel.uiState.collectPartialAsState(
-        EditProfileState::isLoading,
+    val isLoaded by viewModel.uiState.collectPartialAsState(
+        EditProfileState::isLoaded,
         initial = false
     )
-    if (!isLoading) {
+    if (isLoaded) {
         val uiState by viewModel.uiState.collectAsState()
         var sex by remember { mutableIntStateOf(uiState.sex) }
         val birthdayTime by remember { mutableLongStateOf(uiState.birthdayTime) }

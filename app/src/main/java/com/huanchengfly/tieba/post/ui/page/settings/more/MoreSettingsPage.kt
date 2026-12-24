@@ -74,10 +74,10 @@ fun MoreSettingsPage(
     ) { paddingValues ->
         val snackbarHostState = LocalSnackbarHostState.current
         val context = LocalContext.current
-        var cacheSize by remember { mutableStateOf("0.0B") }
+        var cacheUsage by remember { mutableStateOf(ImageCacheUtil.CacheUsage()) }
         LaunchedEffect(Unit) {
             thread {
-                cacheSize = ImageCacheUtil.getCacheSize(context)
+                cacheUsage = ImageCacheUtil.getCacheUsage(context)
             }
         }
         PrefsScreen(
@@ -159,15 +159,22 @@ fun MoreSettingsPage(
                         }
                     },
                     enabled = true,
-                    title = stringResource(id = R.string.title_clear_picture_cache),
+                    title = stringResource(id = R.string.title_clear_app_cache),
                     onClick = {
                         coroutineScope.launch {
-                            ImageCacheUtil.clearImageAllCache(context)
-                            cacheSize = "0.0B"
-                            snackbarHostState.showSnackbar(context.getString(R.string.toast_clear_picture_cache_success))
+                            ImageCacheUtil.clearAppCache(context)
+                            cacheUsage = ImageCacheUtil.CacheUsage()
+                            snackbarHostState.showSnackbar(context.getString(R.string.toast_clear_app_cache_success))
                         }
                     },
-                    summary = stringResource(id = R.string.tip_cache, cacheSize)
+                    summary = stringResource(
+                        id = R.string.tip_cache_breakdown,
+                        ImageCacheUtil.getFormatSize(cacheUsage.totalBytes.toDouble()),
+                        ImageCacheUtil.getFormatSize(cacheUsage.imageBytes.toDouble()),
+                        ImageCacheUtil.getFormatSize(cacheUsage.temporaryBytes.toDouble()),
+                        ImageCacheUtil.getFormatSize(cacheUsage.emoticonBytes.toDouble()),
+                        ImageCacheUtil.getFormatSize(cacheUsage.otherBytes.toDouble()),
+                    )
                 )
             }
             prefsItem {

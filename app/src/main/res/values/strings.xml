@@ -104,6 +104,9 @@
     <string name="title_clear_picture_cache">清除图片缓存</string>
     <string name="toast_clear_picture_cache_success">成功清除图片缓存</string>
     <string name="tip_cache">当前共有缓存 %1$s</string>
+    <string name="title_clear_app_cache">清除应用缓存</string>
+    <string name="toast_clear_app_cache_success">成功清除应用缓存</string>
+    <string name="tip_cache_breakdown">共 %1$s · 图片 %2$s · 临时 %3$s · 表情 %4$s · 其他 %5$s</string>
     <string name="tip_no_little_tail">你还没有设置小尾巴</string>
     <string name="button_next_time">下次再说</string>
     <string name="title_dialog_update">发现新版本 %1$s</string>
@@ -540,6 +543,11 @@
     <string name="text_login_failed">登录失败 %s</string>
     <string name="text_login_success">登录成功，即将跳转</string>
     <string name="text_login_failed_default">登录失败</string>
+    <string name="title_cookie_login">粘贴 Cookie 登录</string>
+    <string name="text_cookie_login_hint">粘贴包含 BDUSS 和 STOKEN 的 Cookie</string>
+    <string name="text_cookie_invalid">未找到 BDUSS 或 STOKEN，请检查粘贴内容</string>
+    <string name="title_manual_login_complete">已登录，手动完成</string>
+    <string name="text_login_not_detected">未检测到登录状态，请先完成登录</string>
     <string name="text_database_failed_default">sqlite操作失败</string>
     <string name="video_preview_not_supported">暂不支持视频预览</string>
     <string name="button_ok">我知道了</string>

@@ -6,12 +6,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +42,12 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.LoadMoreLayout
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyLazyColumn
 import com.huanchengfly.tieba.post.ui.widgets.compose.VerticalDivider
 import kotlinx.collections.immutable.persistentListOf
+
+// 进程级滚动位置保存：嵌套 pager 下 saveable 槽位偶发丢失，返回列表会回到顶部
+private object ConcernScrollState {
+    var firstVisibleItemIndex = 0
+    var firstVisibleItemScrollOffset = 0
+}
 
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
@@ -74,7 +85,39 @@ fun ConcernPage(
         viewModel.send(ConcernUiIntent.Refresh)
     }
 
-    val lazyListState = rememberLazyListState()
+    val lazyListState = remember {
+        LazyListState(
+            ConcernScrollState.firstVisibleItemIndex,
+            ConcernScrollState.firstVisibleItemScrollOffset,
+        )
+    }
+    val feedDataReady = data.isNotEmpty()
+    var feedScrollRestored by remember { mutableStateOf(false) }
+    LaunchedEffect(feedDataReady) {
+        if (feedDataReady && !feedScrollRestored) {
+            feedScrollRestored = true
+            if (lazyListState.firstVisibleItemIndex !=
+                ConcernScrollState.firstVisibleItemIndex ||
+                lazyListState.firstVisibleItemScrollOffset !=
+                ConcernScrollState.firstVisibleItemScrollOffset
+            ) {
+                lazyListState.scrollToItem(
+                    ConcernScrollState.firstVisibleItemIndex,
+                    ConcernScrollState.firstVisibleItemScrollOffset,
+                )
+            }
+        }
+    }
+    LaunchedEffect(lazyListState, feedDataReady) {
+        if (!feedDataReady) return@LaunchedEffect
+        snapshotFlow {
+            lazyListState.firstVisibleItemIndex to
+                lazyListState.firstVisibleItemScrollOffset
+        }.collect { (index, offset) ->
+            ConcernScrollState.firstVisibleItemIndex = index
+            ConcernScrollState.firstVisibleItemScrollOffset = offset
+        }
+    }
     viewModel.bindScrollToTopEvent(lazyListState = lazyListState)
 
     Box(

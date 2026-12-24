@@ -36,12 +36,11 @@ import com.huanchengfly.tieba.post.utils.CacheUtil.base64Encode
 import com.huanchengfly.tieba.post.utils.ClientUtils
 import com.huanchengfly.tieba.post.utils.CuidUtils
 import com.huanchengfly.tieba.post.utils.DeviceUtils
+import com.huanchengfly.tieba.post.utils.HttpClients
 import com.huanchengfly.tieba.post.utils.MobileInfoUtil
 import com.huanchengfly.tieba.post.utils.UIDUtil
 import kotlinx.serialization.json.Json
-import okhttp3.ConnectionPool
 import okhttp3.Interceptor
-import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.wire.WireConverterFactory
 import java.text.SimpleDateFormat
@@ -59,8 +58,6 @@ object RetrofitTiebaApi {
     private val initTime = System.currentTimeMillis()
     internal val randomClientId = "wappc_${initTime}_${(Math.random() * 1000).roundToInt()}"
     private val stParamInterceptor = StParamInterceptor()
-    private val connectionPool = ConnectionPool(32, 5, TimeUnit.MINUTES)
-
     private val defaultCommonParamInterceptor = CommonParamInterceptor(
         Param.BDUSS to { AccountUtil.getBduss() },
         Param.CLIENT_ID to { ClientUtils.clientId },
@@ -379,9 +376,8 @@ object RetrofitTiebaApi {
             .addConverterFactory(NullOnEmptyConverterFactory())
             .addConverterFactory(json.asConverterFactory())
             .addConverterFactory(gsonConverterFactory)
-            .client(OkHttpClient.Builder().apply {
+            .client(HttpClients.shared.newBuilder().apply {
 //                addInterceptor()
-                connectionPool(connectionPool)
             }.build())
             .build()
             .create(SofireApi::class.java)
@@ -397,7 +393,7 @@ object RetrofitTiebaApi {
         .addConverterFactory(NullOnEmptyConverterFactory())
         .addConverterFactory(json.asConverterFactory())
         .addConverterFactory(gsonConverterFactory)
-        .client(OkHttpClient.Builder().apply {
+        .client(HttpClients.shared.newBuilder().apply {
             readTimeout(READ_TIMEOUT, TimeUnit.SECONDS)
             connectTimeout(CONNECT_TIMEOUT, TimeUnit.SECONDS)
             writeTimeout(WRITE_TIMEOUT, TimeUnit.SECONDS)
@@ -409,7 +405,6 @@ object RetrofitTiebaApi {
             addInterceptor(ForceLoginInterceptor)
             addInterceptor(sortAndSignInterceptor)
             addInterceptor(ConnectivityInterceptor)
-            connectionPool(connectionPool)
         }.build())
         .build()
         .create(T::class.java)
@@ -423,7 +418,7 @@ object RetrofitTiebaApi {
         .addCallAdapterFactory(FlowCallAdapterFactory.create())
         .addConverterFactory(NullOnEmptyConverterFactory())
         .addConverterFactory(WireConverterFactory.create())
-        .client(OkHttpClient.Builder().apply {
+        .client(HttpClients.shared.newBuilder().apply {
             readTimeout(READ_TIMEOUT, TimeUnit.SECONDS)
             connectTimeout(CONNECT_TIMEOUT, TimeUnit.SECONDS)
             writeTimeout(WRITE_TIMEOUT, TimeUnit.SECONDS)
@@ -436,7 +431,6 @@ object RetrofitTiebaApi {
             addInterceptor(CookieInterceptor)
             addInterceptor(sortAndSignInterceptor)
             addInterceptor(ConnectivityInterceptor)
-            connectionPool(connectionPool)
         }.build())
         .build()
         .create(T::class.java)

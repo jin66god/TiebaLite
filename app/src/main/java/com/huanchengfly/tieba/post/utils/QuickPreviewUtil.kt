@@ -60,7 +60,7 @@ object QuickPreviewUtil {
             "/mo/q/m",
             ignoreCase = true
         )) &&
-                kz != null || path!!.startsWith("/p/")
+                kz != null || path?.startsWith("/p/") == true
     }
 
     @JvmStatic
@@ -97,7 +97,11 @@ object QuickPreviewUtil {
                     call: Call<ThreadContentBean>,
                     response: Response<ThreadContentBean>
                 ) {
-                    val threadContentBean = response.body()!!
+                    val threadContentBean = response.body()
+                    if (threadContentBean == null) {
+                        callback.onFailure(response.code(), "Empty response body")
+                        return
+                    }
                     callback.onSuccess(
                         PreviewInfo(
                             clipBoardLink = link,
@@ -154,7 +158,11 @@ object QuickPreviewUtil {
             }
 
             override fun onResponse(call: Call<ForumPageBean>, response: Response<ForumPageBean>) {
-                val forumPageBean = response.body()!!
+                val forumPageBean = response.body()
+                if (forumPageBean == null) {
+                    callback.onFailure(response.code(), "Empty response body")
+                    return
+                }
                 callback.onSuccess(
                     PreviewInfo(
                         clipBoardLink = link,

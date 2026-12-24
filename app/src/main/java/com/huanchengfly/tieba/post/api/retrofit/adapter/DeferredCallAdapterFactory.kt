@@ -4,6 +4,7 @@ import com.huanchengfly.tieba.post.api.retrofit.ApiResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import retrofit2.*
+import java.io.IOException
 import java.lang.reflect.ParameterizedType
 import java.lang.reflect.Type
 import java.lang.reflect.WildcardType
@@ -50,10 +51,18 @@ class DeferredCallAdapterFactory : CallAdapter.Factory() {
                 }
 
                 override fun onResponse(call: Call<T>, response: Response<T>) {
-                    if (response.isSuccessful && response.body() != null) {
-                        deferred.complete(ApiResult.Success(response.body()!!))
-                    } else {
-                        deferred.complete(ApiResult.Failure(HttpException(response)))
+                    val body = response.body()
+                    when {
+                        response.isSuccessful && body != null ->
+                            deferred.complete(ApiResult.Success(body))
+                        response.isSuccessful ->
+                            deferred.complete(
+                                ApiResult.Failure(
+                                    IOException("Empty response body (HTTP ${response.code()})")
+                                )
+                            )
+                        else ->
+                            deferred.complete(ApiResult.Failure(HttpException(response)))
                     }
                 }
             })
@@ -84,10 +93,16 @@ class DeferredCallAdapterFactory : CallAdapter.Factory() {
                 }
 
                 override fun onResponse(call: Call<T>, response: Response<T>) {
-                    if (response.isSuccessful && response.body() != null) {
-                        deferred.complete(response.body()!!)
-                    } else {
-                        deferred.completeExceptionally(HttpException(response))
+                    val body = response.body()
+                    when {
+                        response.isSuccessful && body != null ->
+                            deferred.complete(body)
+                        response.isSuccessful ->
+                            deferred.completeExceptionally(
+                                IOException("Empty response body (HTTP ${response.code()})")
+                            )
+                        else ->
+                            deferred.completeExceptionally(HttpException(response))
                     }
                 }
             })

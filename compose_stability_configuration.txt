@@ -1,1 +1,7 @@
 com.huanchengfly.tieba.post.api.models.protos.**
+com.huanchengfly.tieba.post.api.models.MessageListBean
+com.huanchengfly.tieba.post.api.models.MsgBean
+com.huanchengfly.tieba.post.api.models.CollectDataBean
+com.huanchengfly.tieba.post.api.models.NewCollectDataBean
+com.huanchengfly.tieba.post.api.models.web.ForumHome
+com.huanchengfly.tieba.post.api.models.web.WebBase

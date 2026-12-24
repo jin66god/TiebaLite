@@ -214,7 +214,12 @@ fun WebViewPage(
                             }
                             DropdownMenuItem(
                                 onClick = {
-                                    webViewNavigator.reload()
+                                    val wv = webViewState.webView
+                                    if (wv?.url != null) {
+                                        wv.reload()
+                                    } else {
+                                        webViewNavigator.loadUrl(initialUrl)
+                                    }
                                     dismiss()
                                 }
                             ) {

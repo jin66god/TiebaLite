@@ -8,6 +8,8 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Player.STATE_ENDED
@@ -29,6 +31,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -72,7 +75,8 @@ internal class DefaultVideoPlayerController(
     @Composable
     fun <T> collect(filter: VideoPlayerState.() -> T): State<T> {
         return remember(filter) {
-            _state.map { it.filter() }
+            // 250ms 进度轮询会复制整个状态，过滤后再去重，避免各收集器无变化时反复重组
+            _state.map { it.filter() }.distinctUntilChanged()
         }.collectAsState(
             initial = _state.value.filter()
         )
@@ -98,14 +102,7 @@ internal class DefaultVideoPlayerController(
                     it.invoke()
                     null
                 }
-
-                updateDurationAndPositionJob?.cancel()
-                updateDurationAndPositionJob = coroutineScope.launch {
-                    while (this.isActive) {
-                        updateDurationAndPosition()
-                        delay(250)
-                    }
-                }
+                startPositionPolling()
             }
 
             _state.set {
@@ -119,6 +116,9 @@ internal class DefaultVideoPlayerController(
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
             _state.set {
                 copy(isPlaying = playWhenReady)
+            }
+            if (playWhenReady) {
+                startPositionPolling()
             }
         }
 
@@ -142,6 +142,15 @@ internal class DefaultVideoPlayerController(
         }
 
     private fun createExoPlayer() = ExoPlayer.Builder(context)
+        // 请求音频焦点：其他应用播放时自动暂停/压低，拔耳机时暂停
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                .build(),
+            true
+        )
+        .setHandleAudioBecomingNoisy(true)
         .build()
         .apply {
             playWhenReady = initialState.isPlaying
@@ -150,6 +159,7 @@ internal class DefaultVideoPlayerController(
 
     /**
      * Not so efficient way of showing preview in video slider.
+     * 改为首次拖动进度条时才创建，避免每个视频卡都多起一个 ExoPlayer 且二次拉流。
      */
     private var _previewExoPlayer: ExoPlayer? = null
     private val previewExoPlayer: ExoPlayer
@@ -173,7 +183,7 @@ internal class DefaultVideoPlayerController(
 
         coroutineScope.launch {
             previewSeekDebouncer.collect { position ->
-                previewExoPlayer.seekTo(position)
+                ensurePreviewExoPlayer().seekTo(position)
             }
         }
     }
@@ -206,7 +216,7 @@ internal class DefaultVideoPlayerController(
             exoPlayer.seekTo(0)
         }
         exoPlayer.playWhenReady = true
-         coroutineScope.launch {
+        coroutineScope.launch {
             delay(200)
             hideControls()
         }
@@ -301,48 +311,82 @@ internal class DefaultVideoPlayerController(
         _state.set { copy(quickSeekAction = quickSeekAction) }
     }
 
+    // 仅在可能移动时轮询进度（播放中或缓冲且 playWhenReady），暂停/结束/空闲时退出循环，
+    // 避免后台每 250ms 唤醒一次；READY 与 playWhenReady 变 true 时会重新启动。
+    private fun startPositionPolling() {
+        updateDurationAndPositionJob?.cancel()
+        updateDurationAndPositionJob = coroutineScope.launch {
+            while (this.isActive) {
+                updateDurationAndPosition()
+                val player = _exoPlayer ?: break
+                if (!player.playWhenReady ||
+                    player.playbackState == STATE_ENDED ||
+                    player.playbackState == STATE_IDLE
+                ) {
+                    break
+                }
+                delay(250)
+            }
+        }
+    }
+
     private fun updateDurationAndPosition() {
-        if (exoPlayer.playbackState == STATE_READY || exoPlayer.playbackState == STATE_ENDED) {
+        // 可空访问：释放后的延迟回调不会为了读进度而重新创建播放器
+        val player = _exoPlayer ?: return
+        if (player.playbackState == STATE_READY || player.playbackState == STATE_ENDED) {
             _state.set {
                 copy(
-                    duration = exoPlayer.duration.coerceAtLeast(0),
-                    currentPosition = exoPlayer.currentPosition.coerceAtLeast(0),
-                    secondaryProgress = exoPlayer.bufferedPosition.coerceAtLeast(0),
-                    isPlaying = exoPlayer.isPlaying
+                    duration = player.duration.coerceAtLeast(0),
+                    currentPosition = player.currentPosition.coerceAtLeast(0),
+                    secondaryProgress = player.bufferedPosition.coerceAtLeast(0),
+                    isPlaying = player.isPlaying
                 )
+            }
+        }
+    }
+
+    private fun createVideoSource(): MediaSource {
+        val dataSourceFactory: DataSource.Factory = DefaultDataSource.Factory(context)
+
+        return when (val source = source) {
+            is VideoPlayerSource.Raw -> {
+                ProgressiveMediaSource.Factory(dataSourceFactory)
+                    .createMediaSource(
+                        MediaItem.fromUri(
+                            RawResourceDataSource.buildRawResourceUri(
+                                source.resId
+                            )
+                        )
+                    )
+            }
+
+            is VideoPlayerSource.Network -> {
+                ProgressiveMediaSource.Factory(dataSourceFactory)
+                    .createMediaSource(MediaItem.fromUri(source.url))
             }
         }
     }
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun prepare() {
-        fun createVideoSource(): MediaSource {
-            val dataSourceFactory: DataSource.Factory = DefaultDataSource.Factory(context)
-
-            return when (val source = source) {
-                is VideoPlayerSource.Raw -> {
-                    ProgressiveMediaSource.Factory(dataSourceFactory)
-                        .createMediaSource(
-                            MediaItem.fromUri(
-                                RawResourceDataSource.buildRawResourceUri(
-                                    source.resId
-                                )
-                            )
-                        )
-                }
-
-                is VideoPlayerSource.Network -> {
-                    ProgressiveMediaSource.Factory(dataSourceFactory)
-                        .createMediaSource(MediaItem.fromUri(source.url))
-                }
-            }
-        }
-
         exoPlayer.setMediaSource(createVideoSource())
-        previewExoPlayer.setMediaSource(createVideoSource())
-
         exoPlayer.prepare()
-        previewExoPlayer.prepare()
+        // 预览播放器只在已创建（用户拖过进度条）时跟随换源
+        _previewExoPlayer?.let { preview ->
+            preview.setMediaSource(createVideoSource())
+            preview.prepare()
+        }
+    }
+
+    // 首次实际使用（拖动进度条/预览视图可用）时才创建并准备预览播放器
+    private fun ensurePreviewExoPlayer(): ExoPlayer {
+        val existed = _previewExoPlayer != null
+        val preview = previewExoPlayer
+        if (!existed && this::source.isInitialized) {
+            preview.setMediaSource(createVideoSource())
+            preview.prepare()
+        }
+        return preview
     }
 
     fun playerViewAvailable(playerView: PlayerView) {
@@ -356,10 +400,12 @@ internal class DefaultVideoPlayerController(
     }
 
     fun previewPlayerViewAvailable(playerView: PlayerView) {
-        playerView.player = previewExoPlayer
+        playerView.player = ensurePreviewExoPlayer()
     }
 
     fun previewSeekTo(position: Long) {
+        // 首次拖动时就创建预览播放器并开始准备，预热与 200ms 防抖重叠
+        ensurePreviewExoPlayer()
         // position is very accurate. Thumbnail doesn't have to be.
         // Roll to the nearest "even" integer.
         val seconds = position.toInt() / 1000
@@ -370,15 +416,16 @@ internal class DefaultVideoPlayerController(
     }
 
     override fun reset() {
-        exoPlayer.stop()
-        previewExoPlayer.stop()
+        _exoPlayer?.stop()
+        _previewExoPlayer?.stop()
     }
 
     override fun release() {
         Log.i("VideoPlayerController", "$this is release. is released $released")
         if (released.compareAndSet(false, true)) {
-            exoPlayer.release()
-            previewExoPlayer.release()
+            updateDurationAndPositionJob?.cancel()
+            _exoPlayer?.release()
+            _previewExoPlayer?.release()
             _exoPlayer = null
             _previewExoPlayer = null
         }

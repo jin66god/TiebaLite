@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Icon
@@ -80,6 +80,12 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+// 进程级滚动位置保存：嵌套 pager 下 saveable 槽位偶发丢失，返回列表会回到顶部
+private object PersonalizedScrollState {
+    var firstVisibleItemIndex = 0
+    var firstVisibleItemScrollOffset = 0
+}
+
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun PersonalizedPage(
@@ -122,7 +128,40 @@ fun PersonalizedPage(
         refreshing = isRefreshing,
         onRefresh = { viewModel.send(PersonalizedUiIntent.Refresh) }
     )
-    val lazyListState = rememberLazyListState()
+    val lazyListState = remember {
+        LazyListState(
+            PersonalizedScrollState.firstVisibleItemIndex,
+            PersonalizedScrollState.firstVisibleItemScrollOffset,
+        )
+    }
+    // 数据就绪后才记录/恢复，避免空列表或骨架把下标夹到顶部后写回保存值
+    val feedDataReady = data.isNotEmpty()
+    var feedScrollRestored by remember { mutableStateOf(false) }
+    LaunchedEffect(feedDataReady) {
+        if (feedDataReady && !feedScrollRestored) {
+            feedScrollRestored = true
+            if (lazyListState.firstVisibleItemIndex !=
+                PersonalizedScrollState.firstVisibleItemIndex ||
+                lazyListState.firstVisibleItemScrollOffset !=
+                PersonalizedScrollState.firstVisibleItemScrollOffset
+            ) {
+                lazyListState.scrollToItem(
+                    PersonalizedScrollState.firstVisibleItemIndex,
+                    PersonalizedScrollState.firstVisibleItemScrollOffset,
+                )
+            }
+        }
+    }
+    LaunchedEffect(lazyListState, feedDataReady) {
+        if (!feedDataReady) return@LaunchedEffect
+        snapshotFlow {
+            lazyListState.firstVisibleItemIndex to
+                lazyListState.firstVisibleItemScrollOffset
+        }.collect { (index, offset) ->
+            PersonalizedScrollState.firstVisibleItemIndex = index
+            PersonalizedScrollState.firstVisibleItemScrollOffset = offset
+        }
+    }
     viewModel.bindScrollToTopEvent(lazyListState = lazyListState)
     val isEmpty by remember {
         derivedStateOf {

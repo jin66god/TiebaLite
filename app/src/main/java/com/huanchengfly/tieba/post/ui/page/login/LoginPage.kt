@@ -49,8 +49,10 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.LazyLoad
 import com.huanchengfly.tieba.post.ui.widgets.compose.LoadingState
 import com.huanchengfly.tieba.post.ui.widgets.compose.LocalSnackbarHostState
 import com.huanchengfly.tieba.post.ui.widgets.compose.MyScaffold
+import com.huanchengfly.tieba.post.ui.widgets.compose.PromptDialog
 import com.huanchengfly.tieba.post.ui.widgets.compose.Toolbar
 import com.huanchengfly.tieba.post.ui.widgets.compose.WebView
+import com.huanchengfly.tieba.post.ui.widgets.compose.rememberDialogState
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberMenuState
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberSaveableWebViewState
 import com.huanchengfly.tieba.post.ui.widgets.compose.rememberWebViewNavigator
@@ -61,12 +63,14 @@ import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.cancellable
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.launch
 
 const val LOGIN_URL =
@@ -146,6 +150,16 @@ fun LoginPage(
 
     val animatedProgress by animateFloatAsState(targetValue = progress, label = "progress")
 
+    val snackbarHostState = LocalSnackbarHostState.current
+    val loginClient = remember(navigator) {
+        LoginWebViewClient(
+            navigator,
+            coroutineScope,
+            snackbarHostState
+        )
+    }
+    val cookieDialogState = rememberDialogState()
+
     MyScaffold(
         topBar = {
             Toolbar(
@@ -174,11 +188,33 @@ fun LoginPage(
                         menuContent = {
                             DropdownMenuItem(
                                 onClick = {
-                                    webViewNavigator.reload()
+                                    // 直接刷新 WebView，避免经 navigator 事件流时丢事件
+                                    val wv = webViewState.webView
+                                    if (wv?.url != null) {
+                                        wv.reload()
+                                    } else {
+                                        webViewNavigator.loadUrl(LOGIN_URL)
+                                    }
                                     dismiss()
                                 }
                             ) {
                                 Text(text = stringResource(id = R.string.title_refresh))
+                            }
+                            DropdownMenuItem(
+                                onClick = {
+                                    loginClient.manualComplete(webViewState.lastLoadedUrl)
+                                    dismiss()
+                                }
+                            ) {
+                                Text(text = stringResource(id = R.string.title_manual_login_complete))
+                            }
+                            DropdownMenuItem(
+                                onClick = {
+                                    cookieDialogState.show()
+                                    dismiss()
+                                }
+                            ) {
+                                Text(text = stringResource(id = R.string.title_cookie_login))
                             }
                         },
                         menuState = menuState,
@@ -199,7 +235,6 @@ fun LoginPage(
         }
     ) { paddingValues ->
         Box {
-            val snackbarHostState = LocalSnackbarHostState.current
             WebView(
                 state = webViewState,
                 modifier = Modifier
@@ -215,13 +250,7 @@ fun LoginPage(
                         displayZoomControls = false
                     }
                 },
-                client = remember(navigator) {
-                    LoginWebViewClient(
-                        navigator,
-                        coroutineScope,
-                        snackbarHostState
-                    )
-                },
+                client = remember(loginClient) { loginClient },
                 chromeClient = remember { MyWebChromeClient(context, coroutineScope) }
             )
 
@@ -231,8 +260,110 @@ fun LoginPage(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+
+            // 粘贴 Cookie 登录：与 WebView 登录共用同一账号获取/保存流程
+            PromptDialog(
+                onConfirm = { pasted ->
+                    val parsed = parsePastedCookie(pasted)
+                    if (parsed == null) {
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.text_cookie_invalid),
+                                duration = SnackbarDuration.Short
+                            )
+                        }
+                    } else {
+                        val (bduss, sToken) = parsed
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.text_please_wait),
+                                duration = SnackbarDuration.Indefinite
+                            )
+                        }
+                        coroutineScope.launch {
+                            AccountUtil.fetchAccountFlow(
+                                bduss,
+                                sToken,
+                                "BDUSS=$bduss; STOKEN=$sToken"
+                            )
+                                .catch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(
+                                            R.string.text_login_failed,
+                                            it.getErrorMessage()
+                                        ),
+                                        duration = SnackbarDuration.Short
+                                    )
+                                }
+                                .flowOn(Dispatchers.Main)
+                                .collect { account ->
+                                    AccountUtil.newAccount(account.uid, account) {
+                                        if (it >= 0) {
+                                            AccountUtil.switchAccount(context, it.toInt())
+                                            coroutineScope.launch {
+                                                snackbarHostState.currentSnackbarData?.dismiss()
+                                                snackbarHostState.showSnackbar(
+                                                    context.getString(R.string.text_login_success),
+                                                    duration = SnackbarDuration.Short
+                                                )
+                                                delay(1500L)
+                                                navigator.navigateUp()
+                                            }
+                                        } else {
+                                            coroutineScope.launch {
+                                                snackbarHostState.currentSnackbarData?.dismiss()
+                                                snackbarHostState.showSnackbar(
+                                                    context.getString(R.string.text_database_failed_default),
+                                                    duration = SnackbarDuration.Short
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                        }
+                    }
+                },
+                dialogState = cookieDialogState,
+                confirmText = stringResource(id = R.string.button_sure_default),
+                title = {
+                    Text(
+                        text = stringResource(id = R.string.title_cookie_login),
+                        style = MaterialTheme.typography.subtitle1
+                    )
+                }
+            ) {
+                Text(
+                    text = stringResource(id = R.string.text_cookie_login_hint),
+                    style = MaterialTheme.typography.body2
+                )
+            }
         }
     }
+}
+
+/**
+ * 支持 "BDUSS=..; STOKEN=.."、空白/换行分隔、JSON 风格 `"BDUSS":".."`，
+ * 以及两个裸值（BDUSS 在前、STOKEN 在后）。
+ */
+internal fun parsePastedCookie(pasted: String): Pair<String, String>? {
+    fun extract(name: String): String? =
+        Regex("""(?i)\b$name\b["']?\s*[:=]\s*["']?([^"';,\s}]+)""")
+            .find(pasted)?.groupValues?.getOrNull(1)
+            ?.trim()?.trim('"', '\'')
+            ?.takeIf { it.isNotEmpty() }
+    val bduss = extract("BDUSS")
+    val sToken = extract("STOKEN")
+    if (!bduss.isNullOrEmpty() && !sToken.isNullOrEmpty()) {
+        return bduss to sToken
+    }
+    val bare = pasted.trim().split(Regex("""[\s;]+"""))
+        .map { it.trim().trim('"', '\'', ',') }
+        .filter { it.isNotEmpty() && !it.contains("=") }
+    if (bduss.isNullOrEmpty() && sToken.isNullOrEmpty() && bare.size == 2) {
+        return bare[0] to bare[1]
+    }
+    return null
 }
 
 class LoginWebViewClient(
@@ -241,6 +372,10 @@ class LoginWebViewClient(
     val snackbarHostState: SnackbarHostState,
 ) : MyWebViewClient(nativeNavigator) {
     private var isLoadingAccount = false
+    // 记录进行中的账号获取任务，手动完成时可取消卡住的任务
+    private var fetchJob: Job? = null
+    // 每个 BDUSS 最多自动尝试 3 次（临时失败后重新登录可重试）
+    private val attemptCounts = mutableMapOf<String, Int>()
 
     override fun injectCookies(url: String) {}
 
@@ -252,71 +387,136 @@ class LoginWebViewClient(
         if (isLoadingAccount) {
             return
         }
-        val cookieStr = CookieManager.getInstance().getCookie(url) ?: return
+        val host = url.toUri().host.orEmpty().lowercase()
+        val isTiebaHost = host == "tieba.baidu.com" ||
+            host.endsWith(".tieba.baidu.com") ||
+            host == "tiebac.baidu.com"
+        if (!isTiebaHost) {
+            return
+        }
+        completeLogin(url, manual = false, view = view)
+    }
+
+    // 手动完成：绕过贴吧页面判定与每 BDUSS 次数上限，用户点击即认为登录完成
+    fun manualComplete(currentUrl: String?) {
+        if (isLoadingAccount) {
+            fetchJob?.cancel()
+            fetchJob = null
+            isLoadingAccount = false
+        }
+        if (!completeLogin(currentUrl, manual = true, view = null)) {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.text_login_not_detected),
+                    duration = SnackbarDuration.Short
+                )
+            }
+        }
+    }
+
+    private fun completeLogin(
+        url: String?,
+        manual: Boolean,
+        view: WebView?,
+    ): Boolean {
+        if (isLoadingAccount) {
+            return false
+        }
+        // 合并多个 host 的 Cookie jar：BDUSS/STOKEN 属于 .baidu.com，
+        // 返回它们的 host 随落地页不同而不同；同名 Cookie 保留第一个非空值
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.flush()
+        val cookieParts = listOfNotNull(
+            url?.let { cookieManager.getCookie(it) },
+            cookieManager.getCookie("https://tieba.baidu.com/"),
+            cookieManager.getCookie("https://www.baidu.com/"),
+            cookieManager.getCookie("https://passport.baidu.com/"),
+            cookieManager.getCookie("https://wappass.baidu.com/"),
+        ).flatMap { it.split(";") }.map { it.trim() }
+            .filter { it.contains("=") && it.substringAfter("=").isNotEmpty() }
+            .distinctBy { it.substringBefore("=").uppercase() }
+        if (cookieParts.isEmpty()) {
+            return false
+        }
+        val cookieStr = cookieParts.joinToString("; ")
         val cookies = parseCookie(cookieStr).mapKeys { it.key.uppercase() }
         val bduss = cookies["BDUSS"]
         val sToken = cookies["STOKEN"]
         val baiduId = cookies["BAIDUID"]
-        if (url.startsWith("https://tieba.baidu.com/index/tbwise/") || url.startsWith("https://tiebac.baidu.com/index/tbwise/")) {
-            if (bduss == null || sToken == null) {
-                return
+        if (bduss.isNullOrEmpty() || sToken.isNullOrEmpty()) {
+            return false
+        }
+        if (!manual) {
+            val attempts = (attemptCounts[bduss] ?: 0) + 1
+            if (attempts > 3) {
+                return false
             }
-            if (!baiduId.isNullOrEmpty() && ClientUtils.baiduId.isNullOrEmpty()) {
-                coroutineScope.launch {
-                    ClientUtils.saveBaiduId(context, baiduId)
-                }
-            }
+            attemptCounts[bduss] = attempts
+        }
+        isLoadingAccount = true
+        val bdussId = bduss
+        val sTokenValue = sToken
+        if (!baiduId.isNullOrEmpty() && ClientUtils.baiduId.isNullOrEmpty()) {
             coroutineScope.launch {
-                snackbarHostState.showSnackbar(
-                    context.getString(R.string.text_please_wait),
-                    duration = SnackbarDuration.Indefinite
-                )
-            }
-            coroutineScope.launch {
-                AccountUtil.fetchAccountFlow(bduss, sToken, cookieStr)
-                    .catch {
-                        coroutineScope.launch {
-                            snackbarHostState.currentSnackbarData?.dismiss()
-                            snackbarHostState.showSnackbar(
-                                context.getString(
-                                    R.string.text_login_failed,
-                                    it.getErrorMessage()
-                                ), duration = SnackbarDuration.Short
-                            )
-                        }
-                        navigator.loadUrl(LOGIN_URL)
-                        isLoadingAccount = false
-                    }
-                    .flowOn(Dispatchers.Main)
-                    .collect { account ->
-                        isLoadingAccount = false
-                        AccountUtil.newAccount(account.uid, account) {
-                            if (it >= 0) {
-                                AccountUtil.switchAccount(context, it.toInt())
-                                coroutineScope.launch {
-                                    snackbarHostState.currentSnackbarData?.dismiss()
-                                    snackbarHostState.showSnackbar(
-                                        context.getString(R.string.text_login_success),
-                                        duration = SnackbarDuration.Short
-                                    )
-                                }
-                                coroutineScope.launch {
-                                    delay(1500L)
-                                    nativeNavigator?.navigateUp()
-                                }
-                            } else {
-                                coroutineScope.launch {
-                                    snackbarHostState.currentSnackbarData?.dismiss()
-                                    snackbarHostState.showSnackbar(
-                                        context.getString(R.string.text_database_failed_default),
-                                        duration = SnackbarDuration.Short
-                                    )
-                                }
-                                view.loadUrl(LOGIN_URL)
-                            }
-                        }
-                    }
+                ClientUtils.saveBaiduId(context, baiduId)
             }
         }
+        coroutineScope.launch {
+            snackbarHostState.showSnackbar(
+                context.getString(R.string.text_please_wait),
+                duration = SnackbarDuration.Indefinite
+            )
+        }
+        fetchJob = coroutineScope.launch {
+            AccountUtil.fetchAccountFlow(bdussId, sTokenValue, cookieStr)
+                .catch {
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            context.getString(
+                                R.string.text_login_failed,
+                                it.getErrorMessage()
+                            ), duration = SnackbarDuration.Short
+                        )
+                    }
+                    view?.let { v ->
+                        if (v.url != null) v.loadUrl(LOGIN_URL) else navigator.loadUrl(LOGIN_URL)
+                    } ?: navigator.loadUrl(LOGIN_URL)
+                    isLoadingAccount = false
+                }
+                .onCompletion { isLoadingAccount = false }
+                .flowOn(Dispatchers.Main)
+                .collect { account ->
+                    isLoadingAccount = false
+                    AccountUtil.newAccount(account.uid, account) {
+                        if (it >= 0) {
+                            AccountUtil.switchAccount(context, it.toInt())
+                            coroutineScope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(
+                                    context.getString(R.string.text_login_success),
+                                    duration = SnackbarDuration.Short
+                                )
+                            }
+                            coroutineScope.launch {
+                                delay(1500L)
+                                nativeNavigator?.navigateUp()
+                            }
+                        } else {
+                            coroutineScope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(
+                                    context.getString(R.string.text_database_failed_default),
+                                    duration = SnackbarDuration.Short
+                                )
+                            }
+                            view?.let { v ->
+                                if (v.url != null) v.loadUrl(LOGIN_URL) else navigator.loadUrl(LOGIN_URL)
+                            } ?: navigator.loadUrl(LOGIN_URL)
+                        }
+                    }
+                }
+        }
+        return true
     }
 }

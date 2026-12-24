@@ -502,7 +502,9 @@ class WebViewNavigator(private val coroutineScope: CoroutineScope) {
         }
     }
 
-    private val navigationEvents: MutableSharedFlow<NavigationEvent> = MutableSharedFlow(replay = 1)
+    // 加大缓冲，避免收集器重建期间 emit 挂起或丢失事件（如刷新）
+    private val navigationEvents: MutableSharedFlow<NavigationEvent> =
+        MutableSharedFlow(replay = 1, extraBufferCapacity = 64)
 
     // Use Dispatchers.Main to ensure that the webview methods are called on UI thread
     internal suspend fun WebView.handleNavigationEvents(): Nothing = withContext(Dispatchers.Main) {

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ContentAlpha
 import androidx.compose.material.ExperimentalMaterialApi
@@ -25,6 +26,11 @@ import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +76,12 @@ import com.huanchengfly.tieba.post.ui.widgets.compose.itemsIndexed
 import com.huanchengfly.tieba.post.utils.StringUtil.getShortNumString
 import com.ramcosta.composedestinations.annotation.Destination
 
+// 进程级滚动位置保存：嵌套 pager 下 saveable 槽位偶发丢失，返回列表会回到顶部
+private object HotScrollState {
+    var firstVisibleItemIndex = 0
+    var firstVisibleItemScrollOffset = 0
+}
+
 @OptIn(ExperimentalMaterialApi::class)
 @Destination
 @Composable
@@ -113,10 +125,46 @@ fun HotPage(
     val pullRefreshState = rememberPullRefreshState(
         refreshing = isLoading,
         onRefresh = { viewModel.send(HotUiIntent.Load) })
+    // 从进程级保存值初始化，冷启动仍从顶部开始
+    val lazyListState = remember {
+        LazyListState(
+            firstVisibleItemIndex = HotScrollState.firstVisibleItemIndex,
+            firstVisibleItemScrollOffset = HotScrollState.firstVisibleItemScrollOffset,
+        )
+    }
+    // 数据就绪后才记录/恢复，避免骨架/表头阶段下标被夹到顶部后写回保存值
+    val hotDataReady = topicList.isNotEmpty() || threadList.isNotEmpty()
+    var hotScrollRestored by remember { mutableStateOf(false) }
+    LaunchedEffect(hotDataReady) {
+        if (hotDataReady && !hotScrollRestored) {
+            hotScrollRestored = true
+            if (lazyListState.firstVisibleItemIndex !=
+                HotScrollState.firstVisibleItemIndex ||
+                lazyListState.firstVisibleItemScrollOffset !=
+                HotScrollState.firstVisibleItemScrollOffset
+            ) {
+                lazyListState.scrollToItem(
+                    HotScrollState.firstVisibleItemIndex,
+                    HotScrollState.firstVisibleItemScrollOffset,
+                )
+            }
+        }
+    }
+    LaunchedEffect(lazyListState, hotDataReady) {
+        if (!hotDataReady) return@LaunchedEffect
+        snapshotFlow {
+            lazyListState.firstVisibleItemIndex to
+                lazyListState.firstVisibleItemScrollOffset
+        }.collect { (index, offset) ->
+            HotScrollState.firstVisibleItemIndex = index
+            HotScrollState.firstVisibleItemScrollOffset = offset
+        }
+    }
     Box(modifier = Modifier.pullRefresh(pullRefreshState)) {
         MyLazyColumn(
             modifier = Modifier
                 .fillMaxWidth(),
+            state = lazyListState,
             contentPadding = PaddingValues(bottom = LocalMainBottomInsets.current),
         ) {
             if (topicList.isNotEmpty()) {

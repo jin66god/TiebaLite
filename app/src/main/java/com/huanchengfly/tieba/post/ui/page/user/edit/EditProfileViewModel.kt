@@ -42,6 +42,9 @@ class EditProfileViewModel @Inject constructor() :
     class EditProfilePartialChangeProducer(
         private val tiebaApi: ITiebaApi
     ) : PartialChangeProducer<EditProfileIntent, EditProfilePartialChange, EditProfileState> {
+        // 只有成功加载过资料才允许提交，避免加载失败时用空状态覆盖服务器资料
+        private var profileLoaded = false
+
         @OptIn(ExperimentalCoroutinesApi::class)
         override fun toPartialChangeFlow(intentFlow: Flow<EditProfileIntent>): Flow<EditProfilePartialChange> =
             merge(
@@ -85,15 +88,21 @@ class EditProfileViewModel @Inject constructor() :
                             loadSuccess = true
                         }
                         DatabaseUtil.updateAccount(account)
+                        profileLoaded = true
                         EditProfilePartialChange.Init.Success(account = account)
                     }
                     .onStart { emit(EditProfilePartialChange.Init.Loading) }
-                    .catch { emit(EditProfilePartialChange.Init.Fail(it.getErrorMessage())) }
+                    .catch {
+                        profileLoaded = false
+                        emit(EditProfilePartialChange.Init.Fail(it.getErrorMessage()))
+                    }
             }
         }
 
-        private fun EditProfileIntent.Submit.toPartialChangeFlow() =
-            tiebaApi.profileModifyFlow(
+        private fun EditProfileIntent.Submit.toPartialChangeFlow(): Flow<EditProfilePartialChange.Submit> =
+            if (!profileLoaded) {
+                flowOf(EditProfilePartialChange.Submit.Fail("资料尚未加载完成"))
+            } else tiebaApi.profileModifyFlow(
                 birthdayShowStatus,
                 "${birthdayTime / 1000L}",
                 intro,
@@ -234,6 +243,7 @@ sealed class EditProfilePartialChange : PartialChange<EditProfileState> {
                 is Loading -> oldState.copy(isLoading = true)
                 is Success -> oldState.copy(
                     isLoading = false,
+                    isLoaded = true,
                     portrait = account.portrait,
                     name = account.name,
                     nickName = account.nameShow ?: account.name,
@@ -243,7 +253,7 @@ sealed class EditProfilePartialChange : PartialChange<EditProfileState> {
                     intro = account.intro ?: ""
                 )
 
-                is Fail -> oldState.copy(isLoading = false)
+                is Fail -> oldState.copy(isLoading = false, isLoaded = false)
             }
 
         data object Loading : Init()
@@ -291,5 +301,6 @@ data class EditProfileState(
     val tbAge: String = "0",
     val intro: String? = null,
     val isLoading: Boolean = true,
+    val isLoaded: Boolean = false,
     val isSubmitting: Boolean = false,
 ) : UiState

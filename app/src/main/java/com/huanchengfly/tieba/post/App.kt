@@ -20,6 +20,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.graphics.toArgb
 import com.github.gzuliyujiang.oaid.DeviceID
 import com.github.panpf.sketch.Sketch
+import com.github.panpf.sketch.cache.internal.LruDiskCache
 import com.github.panpf.sketch.SketchFactory
 import com.github.panpf.sketch.datasource.AssetDataSource
 import com.github.panpf.sketch.datasource.BasedFileDataSource
@@ -45,6 +46,7 @@ import com.huanchengfly.tieba.post.ui.common.theme.utils.ThemeUtils
 import com.huanchengfly.tieba.post.utils.AccountUtil
 import com.huanchengfly.tieba.post.utils.AppIconUtil
 import com.huanchengfly.tieba.post.utils.BlockManager
+import com.huanchengfly.tieba.post.utils.ImageCacheUtil
 import com.huanchengfly.tieba.post.utils.ClientUtils
 import com.huanchengfly.tieba.post.utils.EmoticonManager
 import com.huanchengfly.tieba.post.utils.SharedPreferencesUtil
@@ -67,8 +69,8 @@ class App : Application(), SketchFactory {
     private fun setWebViewPath(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val processName = getProcessName(context)
-            if (applicationContext.packageName != processName) { //判断不等于默认进程名称
-                WebView.setDataDirectorySuffix(processName!!)
+            if (processName != null && applicationContext.packageName != processName) { //判断不等于默认进程名称
+                WebView.setDataDirectorySuffix(processName)
             }
         }
     }
@@ -93,6 +95,7 @@ class App : Application(), SketchFactory {
         AccountUtil.init(this)
         Config.init(this)
         val isSelfBuild = applicationMetaData.getBoolean("is_self_build")
+        AppIconUtil.migrateIconComponents()
         AppIconUtil.setIcon()
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         ThemeUtils.init(ThemeDelegate)
@@ -101,6 +104,7 @@ class App : Application(), SketchFactory {
         thread {
             runBlocking { BlockManager.init() }
             EmoticonManager.init(this@App)
+            ImageCacheUtil.trimExpiredTemporaryFiles(this@App)
         }
     }
 
@@ -775,6 +779,17 @@ class App : Application(), SketchFactory {
 
     @SuppressLint("NewApi")
     override fun createSketch(): Sketch = Sketch.Builder(this).apply {
+        // 有界磁盘缓存：下载 128MB / 结果 64MB，避免长期使用无限膨胀
+        downloadCache(
+            LruDiskCache.ForDownloadBuilder(this@App)
+                .maxSize(128L * 1024 * 1024)
+                .build()
+        )
+        resultCache(
+            LruDiskCache.ForResultBuilder(this@App)
+                .maxSize(64L * 1024 * 1024)
+                .build()
+        )
         httpStack(OkHttpStack.Builder().apply {
             userAgent(System.getProperty("http.agent"))
         }.build())

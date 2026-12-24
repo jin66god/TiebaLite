@@ -7,6 +7,7 @@ import retrofit2.Call
 import retrofit2.CallAdapter
 import retrofit2.Callback
 import retrofit2.Response
+import java.io.IOException
 import java.lang.reflect.Type
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -48,10 +49,13 @@ class BodyCallAdapter<T>(private val responseType: Type) : CallAdapter<T, Flow<T
                         }
 
                         override fun onResponse(call: Call<T>, response: Response<T>) {
-                            try {
-                                continuation.resume(response.body()!!)
-                            } catch (e: Exception) {
-                                continuation.resumeWithException(e)
+                            val body = response.body()
+                            if (body != null) {
+                                continuation.resume(body)
+                            } else {
+                                continuation.resumeWithException(
+                                    IOException("Empty response body (HTTP ${response.code()})")
+                                )
                             }
                         }
                     })

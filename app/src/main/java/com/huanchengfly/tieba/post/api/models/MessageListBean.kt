@@ -1,5 +1,6 @@
 package com.huanchengfly.tieba.post.api.models
 
+import androidx.compose.runtime.Immutable
 import com.google.gson.annotations.JsonAdapter
 import com.google.gson.annotations.SerializedName
 import com.huanchengfly.tieba.post.api.adapters.MessageListAdapter
@@ -23,6 +24,7 @@ class MessageListBean : BaseBean() {
 
     fun getErrorCode(): Int = Integer.valueOf(errorCode!!)
 
+    @Immutable
     data class UserInfoBean(
         val id: String? = null,
         val name: String? = null,
@@ -34,6 +36,7 @@ class MessageListBean : BaseBean() {
         val portrait: String? = null,
     )
 
+    @Immutable
     data class ReplyerInfoBean(
         val id: String? = null,
         val name: String? = null,
@@ -47,6 +50,7 @@ class MessageListBean : BaseBean() {
         val isFans: String? = null,
     )
 
+    @Immutable
     data class MessageInfoBean(
         @SerializedName("is_floor")
         val isFloor: String? = null,
@@ -79,6 +83,7 @@ class MessageListBean : BaseBean() {
         val unread: String? = null,
     )
 
+    @Immutable
     class MessageBean {
         @SerializedName("replyme")
         val replyMe: String? = null
@@ -93,6 +98,7 @@ class MessageListBean : BaseBean() {
 
     }
 
+    @Immutable
     class PageInfoBean {
         @SerializedName("current_page")
         val currentPage: String? = null
