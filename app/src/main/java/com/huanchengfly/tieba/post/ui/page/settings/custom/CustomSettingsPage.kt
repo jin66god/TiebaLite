@@ -142,41 +142,65 @@ fun CustomSettingsPage(
                         }
                     },
                     entries = mapOf(
-                        LauncherIcons.NEW_ICON to "新图标",
-                        LauncherIcons.NEW_ICON_INVERT to "新图标（反色）",
-                        LauncherIcons.OLD_ICON to "旧图标",
+                        LauncherIcons.ICON_STANDARD_PRIMARY to "标准（默认）",
+                        LauncherIcons.ICON_LIGHT_MODE to "浅色模式",
+                        LauncherIcons.ICON_DARK_MODE to "深色模式",
+                        LauncherIcons.ICON_MINIMALIST_MONO to "极简单色",
+                        LauncherIcons.ICON_MATERIAL_YOU to "Material You",
                     ),
                     icons = mapOf(
-                        LauncherIcons.NEW_ICON to {
+                        LauncherIcons.ICON_STANDARD_PRIMARY to {
                             Image(
                                 painter = rememberDrawablePainter(
                                     drawable = LocalContext.current.getDrawable(
-                                        R.drawable.ic_launcher_new_round
+                                        R.mipmap.ic_lingtie_standard
                                     )
                                 ),
-                                contentDescription = "新图标",
+                                contentDescription = "标准（默认）",
                                 modifier = Modifier.size(Sizes.Medium)
                             )
                         },
-                        LauncherIcons.NEW_ICON_INVERT to {
+                        LauncherIcons.ICON_LIGHT_MODE to {
                             Image(
                                 painter = rememberDrawablePainter(
                                     drawable = LocalContext.current.getDrawable(
-                                        R.drawable.ic_launcher_new_invert_round
+                                        R.mipmap.ic_lingtie_light
                                     )
                                 ),
-                                contentDescription = "新图标（反色）",
+                                contentDescription = "浅色模式",
                                 modifier = Modifier.size(Sizes.Medium)
                             )
                         },
-                        LauncherIcons.OLD_ICON to {
+                        LauncherIcons.ICON_DARK_MODE to {
                             Image(
                                 painter = rememberDrawablePainter(
                                     drawable = LocalContext.current.getDrawable(
-                                        R.drawable.ic_launcher_round
+                                        R.mipmap.ic_lingtie_dark
                                     )
                                 ),
-                                contentDescription = "旧图标",
+                                contentDescription = "深色模式",
+                                modifier = Modifier.size(Sizes.Medium)
+                            )
+                        },
+                        LauncherIcons.ICON_MINIMALIST_MONO to {
+                            Image(
+                                painter = rememberDrawablePainter(
+                                    drawable = LocalContext.current.getDrawable(
+                                        R.mipmap.ic_lingtie_mono
+                                    )
+                                ),
+                                contentDescription = "极简单色",
+                                modifier = Modifier.size(Sizes.Medium)
+                            )
+                        },
+                        LauncherIcons.ICON_MATERIAL_YOU to {
+                            Image(
+                                painter = rememberDrawablePainter(
+                                    drawable = LocalContext.current.getDrawable(
+                                        R.mipmap.ic_lingtie_material_you
+                                    )
+                                ),
+                                contentDescription = "Material You",
                                 modifier = Modifier.size(Sizes.Medium)
                             )
                         },
@@ -184,44 +208,6 @@ fun CustomSettingsPage(
                     onValueChange = { AppIconUtil.setIcon(icon = it) },
                     useSelectedAsSummary = true,
                 )
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                prefsItem {
-                    val supportThemedIcons = remember {
-                        persistentListOf(
-                            LauncherIcons.NEW_ICON,
-//                            LauncherIcons.NEW_ICON_INVERT,
-                        )
-                    }
-                    val currentLauncherIcon by rememberPreferenceAsState(
-                        key = stringPreferencesKey("app_icon"),
-                        defaultValue = LauncherIcons.NEW_ICON
-                    )
-                    val isCurrentSupportThemedIcon by remember {
-                        derivedStateOf {
-                            supportThemedIcons.contains(currentLauncherIcon)
-                        }
-                    }
-                    SwitchPref(
-                        key = "useThemedIcon",
-                        title = stringResource(id = R.string.title_settings_use_themed_icon),
-                        defaultChecked = false,
-                        enabled = isCurrentSupportThemedIcon,
-                        leadingIcon = {
-                            LeadingIcon {
-                                AvatarIcon(
-                                    icon = Icons.Outlined.ColorLens,
-                                    size = Sizes.Small,
-                                    contentDescription = null,
-                                )
-                            }
-                        },
-                        onCheckedChange = {
-                            AppIconUtil.setIcon(isThemed = it)
-                        },
-                        summary = stringResource(id = R.string.tip_settings_use_themed_icon_summary_not_supported).takeUnless { isCurrentSupportThemedIcon },
-                    )
-                }
             }
             prefsItem {
                 SwitchPref(

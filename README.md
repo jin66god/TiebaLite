@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher_new.png" width="108" alt="TiebaLite" />
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_lingtie_standard.png" width="108" alt="LingTie" />
 
-# 贴吧 Lite · TiebaLite
+# 灵贴 · LingTie
 
 **简洁、无广告、高度可自定义的非官方第三方百度贴吧客户端**
 
@@ -19,7 +19,7 @@
 
 ## 📌 简介
 
-**贴吧 Lite（TiebaLite）** 是一款**非官方**的百度贴吧 Android 客户端，主打清爽、无广告、可自定义的浏览与发帖体验。支持 Android 6.0 及以上系统，界面基于 Jetpack Compose 构建。
+**灵贴（LingTie）** 是一款**非官方**的百度贴吧 Android 客户端，主打清爽、无广告、可自定义的浏览与发帖体验。支持 Android 6.0 及以上系统，界面基于 Jetpack Compose 构建。
 
 > ⚠️ **免责声明**：本软件及源码仅供学习交流使用，**严禁用于商业用途**。本客户端与百度官方无关；使用本客户端可能违反百度贴吧服务条款，请自行承担相关风险。
 
@@ -48,6 +48,7 @@
 - **沉浸阅读**：纯文本阅读模式
 
 ### 🎨 外观与自定义
+- **5 套内置图标**：标准（默认）/ 浅色模式 / 深色模式 / 极简单色 / Material You，可在「设置 → 个性化 → 自定义设置 → 应用图标」中随时切换
 - 主题色、夜间模式、跟随系统、透明主题（实验性）、字体大小
 - 液态玻璃底栏与滚动自动隐藏可自由开关
 
@@ -70,8 +71,9 @@
 
 | 项目 | 说明 |
 | --- | --- |
-| 安装包命名 | `release-<版本号>.<versionCode>.apk`（如 `release-4.0.1.390102.apk`） |
-| 版本与标签 | Release 名称 `4.0.1`，对应 tag `v4.0.1` |
+| 应用名称 | 灵贴（LingTie） |
+| 安装包命名 | `release-<版本号>.<versionCode>.apk`（如 `release-4.0.2.390103.apk`） |
+| 版本与标签 | Release 名称 `4.0.2`，对应 tag `v4.0.2` |
 | 混淆映射 | 不随 Release 发布；由 Actions Artifacts 提供 `mapping-<版本号>`（保留 30 天） |
 | 系统要求 | Android 6.0（API 23）及以上 |
 | 包名 | `com.huanchengfly.tieba.post`，可与官方贴吧客户端共存 |
@@ -124,11 +126,20 @@ keystore.key.password=your_key_password
 | Variable | `RELEASE_KEYSTORE` | 签名文件名 |
 | Variable | `RELEASE_KEY_ALIAS` | key 别名 |
 
-**版本号规则**：`application.properties` 中维护正式版本号，如 `versionName=4.0.1`、`isPreRelease=false`、`versionCode` 同步递增。每发一版递增末位（`4.0.2`、`4.0.3`…），Release 名称与 tag 自动对应，不附加提交哈希。
+**版本号规则**：`application.properties` 中维护正式版本号，如 `versionName=4.0.2`、`isPreRelease=false`、`versionCode` 同步递增。每发一版递增末位（`4.0.3`、`4.0.4`…），Release 名称与 tag 自动对应，不附加提交哈希。
 
 ---
 
 ## 📝 更新日志
+
+### 4.0.2 · 2026-12
+
+- 应用更名为「灵贴（LingTie）」，桌面显示名称改为 `LingTie`
+- 全新 5 套内置图标，默认使用「标准（primary）」图标：
+  - 标准（默认）/ 浅色模式 / 深色模式 / 极简单色 / Material You
+  - 安装后可在「设置 → 个性化 → 自定义设置 → 应用图标」中随时切换
+- 关于页图标与「开源代码」链接更新为本仓库
+- 其余细节优化
 
 ### 4.0.1 · 2026-12
 

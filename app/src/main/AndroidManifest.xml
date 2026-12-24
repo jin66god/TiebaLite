@@ -50,10 +50,10 @@
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_descriptor"
-        android:icon="@mipmap/ic_launcher_new"
+        android:icon="@mipmap/ic_lingtie_standard"
         android:label="@string/app_name"
         android:largeHeap="true"
-        android:roundIcon="@mipmap/ic_launcher_new_round"
+        android:roundIcon="@mipmap/ic_lingtie_standard"
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true"
@@ -122,8 +122,8 @@
             android:configChanges="screenSize|screenLayout|orientation|smallestScreenSize|keyboard|navigation|keyboardHidden"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_new"
-            android:roundIcon="@mipmap/ic_launcher_new_round"
+            android:icon="@mipmap/ic_lingtie_standard"
+            android:roundIcon="@mipmap/ic_lingtie_standard"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
             android:theme="@style/Theme.Splash"
@@ -168,11 +168,11 @@
         </activity>
 
         <activity-alias
-            android:name=".activities.MainActivity"
+            android:name=".MainActivityIconLight"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_new"
-            android:roundIcon="@mipmap/ic_launcher_new_round"
+            android:icon="@mipmap/ic_lingtie_light"
+            android:roundIcon="@mipmap/ic_lingtie_light"
             android:targetActivity=".MainActivityV2">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -203,11 +203,11 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityIconThemed"
+            android:name=".MainActivityIconDark"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_new_themed"
-            android:roundIcon="@mipmap/ic_launcher_new_themed_round"
+            android:icon="@mipmap/ic_lingtie_dark"
+            android:roundIcon="@mipmap/ic_lingtie_dark"
             android:targetActivity=".MainActivityV2">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -238,11 +238,11 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".MainActivityIconInvert"
+            android:name=".MainActivityIconMono"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_new_invert"
-            android:roundIcon="@mipmap/ic_launcher_new_invert_round"
+            android:icon="@mipmap/ic_lingtie_mono"
+            android:roundIcon="@mipmap/ic_lingtie_mono"
             android:targetActivity=".MainActivityV2">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -271,12 +271,13 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcut_new" />
         </activity-alias>
+
         <activity-alias
-            android:name=".MainActivityIconOld"
+            android:name=".MainActivityIconMaterialYou"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_lingtie_material_you"
+            android:roundIcon="@mipmap/ic_lingtie_material_you"
             android:targetActivity=".MainActivityV2">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

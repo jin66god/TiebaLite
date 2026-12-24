@@ -78,7 +78,7 @@ fun AboutPage(
                     Image(
                         painter = rememberDrawablePainter(
                             drawable = LocalContext.current.getDrawable(
-                                R.mipmap.ic_launcher_new
+                                R.mipmap.ic_lingtie_standard
                             )
                         ),
                         contentDescription = null,
@@ -100,7 +100,7 @@ fun AboutPage(
                         contentColor = ExtendedTheme.colors.text
                     ),
                     onClick = {
-                        launchUrl(context, navigator, "https://github.com/zzc10086/TiebaLite")
+                        launchUrl(context, navigator, "https://github.com/jin66god/TiebaLite")
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {

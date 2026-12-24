@@ -6,23 +6,27 @@ import android.content.pm.PackageManager
 import com.huanchengfly.tieba.post.App
 import kotlinx.collections.immutable.persistentListOf
 
-
 object LauncherIcons {
-    const val NEW_ICON = "com.huanchengfly.tieba.post.MainActivityV2"
-    const val NEW_ICON_THEMED = "com.huanchengfly.tieba.post.MainActivityIconThemed"
-    const val NEW_ICON_INVERT = "com.huanchengfly.tieba.post.MainActivityIconInvert"
-    const val OLD_ICON = "com.huanchengfly.tieba.post.MainActivityIconOld"
+    /** 01_standard_primary：默认图标（MainActivityV2 本体） */
+    const val ICON_STANDARD_PRIMARY = "com.huanchengfly.tieba.post.MainActivityV2"
+    /** 02_light_mode */
+    const val ICON_LIGHT_MODE = "com.huanchengfly.tieba.post.MainActivityIconLight"
+    /** 03_dark_mode */
+    const val ICON_DARK_MODE = "com.huanchengfly.tieba.post.MainActivityIconDark"
+    /** 04_minimalist_mono */
+    const val ICON_MINIMALIST_MONO = "com.huanchengfly.tieba.post.MainActivityIconMono"
+    /** 05_adaptive_material_you */
+    const val ICON_MATERIAL_YOU = "com.huanchengfly.tieba.post.MainActivityIconMaterialYou"
 
-    const val DEFAULT_ICON = NEW_ICON
+    const val DEFAULT_ICON = ICON_STANDARD_PRIMARY
 
-    val ICONS = persistentListOf(NEW_ICON, NEW_ICON_THEMED, NEW_ICON_INVERT, OLD_ICON)
-
-    val SUPPORT_THEMED_ICON = persistentListOf(NEW_ICON)
-    val THEMED_ICON_MAPPING = mapOf(
-        NEW_ICON to NEW_ICON_THEMED,
+    val ICONS = persistentListOf(
+        ICON_STANDARD_PRIMARY,
+        ICON_LIGHT_MODE,
+        ICON_DARK_MODE,
+        ICON_MINIMALIST_MONO,
+        ICON_MATERIAL_YOU,
     )
-
-    const val OLD_LAUNCHER_ICON = "com.huanchengfly.tieba.post.activities.MainActivity"
 }
 
 object AppIconUtil {
@@ -34,17 +38,10 @@ object AppIconUtil {
     private val appPreferences: AppPreferencesUtils
         get() = context.appPreferences
 
-    fun setIcon(
-        icon: String = appPreferences.appIcon ?: LauncherIcons.NEW_ICON,
-        isThemed: Boolean = appPreferences.useThemedIcon,
-    ) {
-        val useThemedIcon = isThemed && LauncherIcons.SUPPORT_THEMED_ICON.contains(icon)
-        var newIcon = if (LauncherIcons.ICONS.contains(icon)) {
+    fun setIcon(icon: String = appPreferences.appIcon ?: LauncherIcons.DEFAULT_ICON) {
+        val newIcon = if (LauncherIcons.ICONS.contains(icon)) {
             icon
         } else LauncherIcons.DEFAULT_ICON
-        if (useThemedIcon) {
-            newIcon = LauncherIcons.THEMED_ICON_MAPPING[newIcon] ?: newIcon
-        }
         LauncherIcons.ICONS.forEach {
             if (it == newIcon) {
                 context.packageManager.enableComponent(ComponentName(context, it))
@@ -52,12 +49,6 @@ object AppIconUtil {
                 context.packageManager.disableComponent(ComponentName(context, it))
             }
         }
-        context.packageManager.disableComponent(
-            ComponentName(
-                context,
-                LauncherIcons.OLD_LAUNCHER_ICON
-            )
-        )
     }
 
     /**

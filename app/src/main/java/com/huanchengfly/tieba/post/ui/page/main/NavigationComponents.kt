@@ -191,7 +191,7 @@ fun NavigationDrawerContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Avatar(
-                            data = R.drawable.ic_launcher_new_round,
+                            data = R.mipmap.ic_lingtie_standard,
                             size = Sizes.Small,
                             contentDescription = stringResource(id = R.string.app_name)
                         )
