@@ -139,7 +139,7 @@ android {
         val variant = this
         outputs.configureEach {
             val fileName =
-                "${variant.buildType.name}-${applicationVersionName}(${applicationVersionCode}).apk"
+                "${variant.buildType.name}-${applicationVersionName}.${applicationVersionCode}.apk"
 
             (this as BaseVariantOutputImpl).outputFileName = fileName
         }
