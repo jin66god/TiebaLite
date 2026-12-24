@@ -72,7 +72,7 @@
 | --- | --- |
 | 安装包命名 | `release-<版本号>.<versionCode>.apk`（如 `release-4.0.1.390102.apk`） |
 | 版本与标签 | Release 名称 `4.0.1`，对应 tag `v4.0.1` |
-| 附加文件 | `mapping.txt`（混淆映射，便于排查崩溃堆栈） |
+| 混淆映射 | 不随 Release 发布；由 Actions Artifacts 提供 `mapping-<版本号>`（保留 30 天） |
 | 系统要求 | Android 6.0（API 23）及以上 |
 | 包名 | `com.huanchengfly.tieba.post`，可与官方贴吧客户端共存 |
 
@@ -111,7 +111,8 @@ keystore.key.password=your_key_password
 
 1. 使用 JDK 17 编译 `assembleRelease`
 2. 读取 `output-metadata.json` 中的 `versionName` / `versionCode`
-3. 将 APK 与 `mapping.txt` 发布到 **Releases**：Release 名称 = `versionName`，tag = `v<versionName>`
+3. 将 APK 发布到 **Releases**：Release 名称 = `versionName`，tag = `v<versionName>`
+4. 将混淆映射 `mapping.txt` 上传为 Actions Artifacts（`mapping-<versionName>`，保留 30 天）
 
 需要在仓库的 Secrets / Variables 中配置签名信息：
 
