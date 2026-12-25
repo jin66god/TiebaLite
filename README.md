@@ -6,8 +6,10 @@
 
 **简洁、无广告、高度可自定义的非官方第三方百度贴吧客户端**
 
-[![Build](https://github.com/jin66god/LingTie/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/jin66god/LingTie/actions/workflows/build.yml)
+[![Build Status](https://github.com/jin66god/LingTie/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/jin66god/LingTie/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/jin66god/LingTie?display_name=tag&sort=semver&color=2ea043)](https://github.com/jin66god/LingTie/releases)
+[![Downloads](https://img.shields.io/github/downloads/jin66god/LingTie/total?color=2ea043)](https://github.com/jin66god/LingTie/releases)
+[![Stars](https://img.shields.io/github/stars/jin66god/LingTie?color=f5c518&logo=github)](https://github.com/jin66god/LingTie/stargazers)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Android-6.0%2B-3ddc84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3-7f52ff?logo=kotlin&logoColor=white)
