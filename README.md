@@ -13,6 +13,8 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3-7f52ff?logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285f4?logo=jetpackcompose&logoColor=white)
 
+**如果觉得好用，欢迎点一个 ⭐ Star 支持持续更新**
+
 </div>
 
 ---
@@ -119,12 +121,7 @@ keystore.key.password=your_key_password
 ## ⚖️ 许可与声明
 
 - 本项目以 [GNU General Public License v3.0](LICENSE) 开源
+- 鸣谢上游开源项目 [HuanCheng65/TiebaLite](https://github.com/HuanCheng65/TiebaLite) 及其贡献者
 - 本软件为第三方非官方客户端，与百度公司及百度贴吧官方无任何关联
 - 贴吧相关 API 与内容版权归百度及原内容创作者所有
 - 请在遵守当地法律法规及社区规范的前提下使用本项目，因使用本软件产生的一切后果由使用者自行承担
-
-<div align="center">
-
-**如果觉得好用，欢迎点一个 ⭐ Star 支持持续更新**
-
-</div>
