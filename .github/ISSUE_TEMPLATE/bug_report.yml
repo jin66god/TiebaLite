@@ -14,7 +14,7 @@ body:
     attributes:
       label: 应用版本
       description: 在「我的 → 关于」中查看，或提供 APK 文件名中的版本号
-      placeholder: 例如 4.0.0-beta.2+c0b530f
+      placeholder: 例如 4.0.4（关于页可查看当前版本）
     validations:
       required: true
 

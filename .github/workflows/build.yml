@@ -1,17 +1,19 @@
 name: LingTie Build & Release
 
-# on: [ push, pull_request ]
 on:
   workflow_dispatch:
   push:
     branches:
-      - '4.0-series'
+      - master
     paths-ignore:
-      - '.github/workflows/**'
-      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/**'
       - '**.md'
     tags:
       - 'v*'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -19,6 +21,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       KEYSTORE: ${{ secrets.KEYSTORE }}
 
@@ -55,10 +58,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
         with:
           cache-cleanup: always
-          cache-read-only: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/4.0-series' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
 
       - name: Build with Gradle
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease --console=plain
 
       - name: Read Commit Message
         id: read_commit_message
@@ -72,26 +75,29 @@ jobs:
 
       - name: Read Output Metadata
         id: read_output_metadata
-        uses: juliangruber/read-file-action@v1
-        with:
-          path: ./app/build/outputs/apk/release/output-metadata.json
-          trim: true
+        shell: bash
+        run: |
+          metadata=app/build/outputs/apk/release/output-metadata.json
+          version_name=$(jq -r '.elements[0].versionName' "$metadata")
+          version_code=$(jq -r '.elements[0].versionCode' "$metadata")
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "Resolved release version: $version_name ($version_code)"
 
       - name: Upload mapping
         uses: actions/upload-artifact@v7
         with:
-          name: mapping-${{ fromJSON(steps.read_output_metadata.outputs.content).elements[0].versionName }}
+          name: mapping-${{ steps.read_output_metadata.outputs.version_name }}
           path: ./app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: ignore
           compression-level: 9
           retention-days: 30
 
       - name: Publish Release
-        if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/4.0-series'
+        if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v3
         env:
-          version_code: ${{ fromJSON(steps.read_output_metadata.outputs.content).elements[0].versionCode }}
-          version_name: ${{ fromJSON(steps.read_output_metadata.outputs.content).elements[0].versionName }}
+          version_name: ${{ steps.read_output_metadata.outputs.version_name }}
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', env.version_name) }}
           name: ${{ env.version_name }}
@@ -101,24 +107,3 @@ jobs:
             ${{ steps.read_commit_message.outputs.message }}
           files: |
             ./app/build/outputs/apk/release/*.apk
-#
-#      - name: Post to channel
-#        if: contains(github.event.head_commit.message, '[skip post]') == false && github.event_name != 'pull_request'
-#        env:
-#          CHANNEL_ID: ${{ secrets.CHANNEL_DEV_ID }}
-#          BOT_TOKEN: ${{ secrets.BOT_DEV_TOKEN }}
-#          COMMIT_URL: ${{ github.event.head_commit.url }}
-#          COMMIT_MESSAGE: |+
-#            ```
-#            ${{ github.event.head_commit.message }}
-#            ```
-#
-#            构建分支：[${{ github.ref }}](${{ github.server_url }}/${{ github.repository }}/tree/${{ github.ref_name }})
-#            构建版本：[${{ github.sha }}]("$COMMIT_URL")
-#          ACTION_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-#        run: |
-#          if [ -n "$BOT_TOKEN" ] && [ -n "$CHANNEL_ID" ]; then
-#            export RELEASE=$(find ./app/build/outputs/apk/release -name "*.apk")
-#            ESCAPED=`python3 -c 'import json,os,urllib.parse; msg = json.dumps(os.environ["COMMIT_MESSAGE"]); print(urllib.parse.quote(msg if len(msg) <= 1024 else json.dumps(os.environ["COMMIT_URL"])))'`
-#            curl -v "https://api.telegram.org/bot${BOT_TOKEN}/sendMediaGroup?chat_id=${CHANNEL_ID}&media=%5B%7B%22type%22%3A%22document%22%2C%22media%22%3A%22attach%3A%2F%2Frelease%22%2C%22parse_mode%22%3A%22MarkdownV2%22%2C%22caption%22%3A${ESCAPED}%7D%5D&reply_markup=%7B%22inline_keyboard%22%3A%20%5B%5B%7B%22text%22%3A%20%22%E5%9C%A8+Github+%E4%B8%8A%E6%9F%A5%E7%9C%8B%22%2C%20%22url%22%3A%20${ACTION_URL}%7D%5D%5D%7D" -F release="@$RELEASE"
-#          fi

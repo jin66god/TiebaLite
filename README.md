@@ -6,7 +6,7 @@
 
 **简洁、无广告、高度可自定义的非官方第三方百度贴吧客户端**
 
-[![Build](https://github.com/jin66god/LingTie/actions/workflows/build.yml/badge.svg?branch=4.0-series)](https://github.com/jin66god/LingTie/actions/workflows/build.yml)
+[![Build](https://github.com/jin66god/LingTie/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/jin66god/LingTie/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/jin66god/LingTie?display_name=tag&sort=semver&color=2ea043)](https://github.com/jin66god/LingTie/releases)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Android-6.0%2B-3ddc84?logo=android&logoColor=white)
