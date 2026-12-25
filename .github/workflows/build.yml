@@ -86,6 +86,7 @@ jobs:
           echo "Resolved release version: $version_name ($version_code)"
 
       - name: Upload mapping
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@v7
         with:
           name: mapping-${{ steps.read_output_metadata.outputs.version_name }}
